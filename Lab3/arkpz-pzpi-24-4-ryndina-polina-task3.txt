@@ -1,0 +1,404 @@
+﻿Міністерство освіти і науки України Харківський національний університет радіоелектроніки
+Кафедра програмної інженерії
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Лабораторна робота  №3
+з дисципліни: “Аналіз та рефакторинг коду”
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Виконала: ст. гр. ПЗПІ-24-4 Риндіна Поліна Юріївна Перевірив: асистент кафедри ПІ
+Дашенков Дмитро Сергійович
+
+
+
+
+
+
+
+
+
+
+
+
+Харків 2026
+ЛАБОРАТОРНА РОБОТА № 3
+«Розробка бізнес-логіки та функцій адміністрування серверної частини системи» 
+Мета роботи: ознайомитися з процесом проєктування та програмної реалізації бізнес-логіки й функцій адміністрування серверної частини програмної системи; отримати практичні навички побудови UML-діаграм діяльності та взаємодії, реалізації алгоритмів оброблення даних, керування правами доступу користувачів, ведення системного журналу аудиту та перевірки працездатності серверної частини. 
+1 АРХІТЕКТУРНІ РІШЕННЯ БІЗНЕС-ЛОГІКИ ТА АДМІНІСТРУВАННЯ
+1.1 Проєктування алгоритмів бізнес-логіки
+Для забезпечення модульності, повторного використання коду та спрощення подальшої інтеграції серверної частини програмної системи «DiveGuard Logistics» з вебклієнтом та мобільним застосунком бізнес-логіку виокремлено в окремий сервісний шар (BusinessLogicService), підключений до контролерів через механізм впровадження залежностей платформи .NET 8.
+Основними алгоритмічними задачами бізнес-логіки є:
+1. комплексне обчислення індексу деградації та прогнозованого залишкового ресурсу одиниці водолазного спорядження за зваженою математичною моделлю, що враховує частку відпрацьованих циклів занурень (ваговий коефіцієнт 0,50), частку використаного календарного інтервалу між технічними оглядами (ваговий коефіцієнт 0,35) та штрафний коефіцієнт зафіксованих відхилень температурно-вологісного режиму зберігання за останні 30 діб;
+2. автоматичне переведення одиниці спорядження у стан блокування (Blocked) при досягненні критичного рівня зносу (95 % і вище) або завершенні терміну дії сертифікації;
+3. статистичне агрегування потокових вимірювань мікроклімату складських стелажів (розрахунок мінімальних, максимальних, середніх значень температури й відносної вологості повітря та частки порушень допустимих меж);
+4. автоматизоване формування структурованої чернетки контрольного переліку технічного обслуговування на основі аналізу тексту технічної інструкції виробника з обов’язковим подальшим затвердженням сертифікованим інженером;
+5. перетворення фізичних одиниць вимірювання між метричною та імперською системами (бар – фунт-сила на квадратний дюйм, градуси Цельсія – градуси Фаренгейта, метри – фути) для підтримки інтернаціоналізації системи.
+Послідовність дій під час виконання ключового бізнес-процесу перевірки придатності спорядження за ідентифікатором мітки бездротового зв’язку ближнього радіуса дії (NFC) та оформлення акту видачі наведена на рисунку 1.1.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+Рисунок 1.1 – UML-діаграма діяльності процесу перевірки та видачі спорядження
+Наведена діаграма діяльності демонструє багаторівневу алгоритмічну перевірку умов безпеки, яка унеможливлює видачу водолазу несправного або неперевіреного обладнання.
+1.2 Проєктування функцій адміністрування та взаємодії компонентів
+Модуль адміністрування серверної частини реалізовано в контролері AdminController та доповнено двома сутностями у реляційній базі даних Microsoft SQL Server: AuditLogs (журнал реєстрації дій користувачів і подій безпеки) та SystemSettings (таблиця динамічних конфігураційних параметрів системи).
+Функціонал адміністрування охоплює:
+1. керування обліковими записами користувачів із призначенням ролей доступу (Admin, Engineer, Storekeeper) та можливістю блокування або активування облікового запису без фізичного видалення історичних записів;
+2. перегляд хронологічного журналу аудиту системних подій із фіксацією ідентифікатора користувача, типу операції, детального опису та часової мітки в універсальному координованому часі (UTC);
+3. динамічне налаштування граничних порогових значень системних параметрів без необхідності перекомпіляції серверного застосунку;
+4. повне вивантаження даних системи у структурований файл формату JSON для міграції або архівування;
+5. створення повної резервної копії бази даних засобами СКБД Microsoft SQL Server.
+Обмін повідомленнями між клієнтом, контролерами, сервісом бізнес-логіки та базою даних під час виконання бізнес-операцій і журналювання подій аудиту наведено на рисунку 1.2.
+  
+
+Рисунок 1.2 – UML-діаграма взаємодії компонентів серверної частини 
+Застосування механізму впровадження залежностей та налаштування політики спільного використання ресурсів між різними джерелами (CORS) забезпечує готовність серверного прикладного програмного інтерфейсу до безперешкодної взаємодії з вебклієнтом та мобільним застосунком.
+2 ПРОГРАМНА РЕАЛІЗАЦІЯ БІЗНЕС-ЛОГІКИ ТА АДМІНІСТРУВАННЯ
+Алгоритми розрахунку індексу деградації, статистичної агрегації показників мікроклімату, формування чернетки сервісного регламенту та перерахунку фізичних величин реалізовано у класі BusinessLogicService. Повний пронумерований лістинг програмного коду сервісу бізнес-логіки наведено у додатку А.
+Функції рольового керування користувачами, ведення системного журналу аудиту, конфігурування параметрів системи, експорту даних та резервного копіювання бази даних реалізовано у контролері AdminController. Пронумерований програмний код контролера адміністрування наведено у додатку Б.
+3 ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ ТЕСТУВАННЯ
+Функціональне тестування розробленої бізнес-логіки та засобів адміністрування виконано у середовищі інтерактивної документації Swagger UI із перевіркою змін у таблицях баз даних. Відеозапис демонстрації розміщено на платформі YouTube за посиланням: 
+https://youtu.be/oyNlM8yX-nQ
+ВИСНОВКИ
+Під час виконання лабораторної роботи № 3 було спроєктовано та програмно реалізовано сервіс бізнес-логіки та модуль адміністрування серверної частини програмної системи «DiveGuard Logistics». Побудовано UML-діаграми діяльності та взаємодії, розширено схему бази даних таблицями журналу аудиту та системних налаштувань. Реалізовано математичну модель оцінювання деградації спорядження, статистичний аналіз мікроклімату, формування чернеток сервісних регламентів, рольове керування користувачами та засоби резервного копіювання даних.
+ВІДПОВІДІ НА КОНТРОЛЬНІ ПИТАННЯ
+1. Які задачі вирішує бізнес-логіка серверної частини системи? Бізнес-логіка серверної частини забезпечує реалізацію правил предметної області, виконання складних розрахунків та аналітичного оброблення даних, валідацію коректності вхідних операцій до їх збереження у базі даних, автоматичне ухвалення рішень (наприклад, блокування видачі простроченого спорядження) та інтеграцію із зовнішніми сервісами.
+2. Які основні принципи проєктування функцій адміністрування? Основними принципами є принцип найменших привілеїв та рольового розмежування прав доступу (RBAC), незмінність і повнота журналювання критичних подій (аудит дій), збереження цілісності історичних даних (деактивація облікових записів замість фізичного видалення), конфігурованість системних параметрів без зміни вихідного коду та забезпечення регулярного резервного копіювання даних.
+3. У чому полягає різниця між UML-діаграмами діяльності та взаємодії? UML-діаграма діяльності (Activity Diagram) описує потік керування та послідовність виконання операцій у бізнес-процесі з урахуванням умовних розгалужень, циклів і паралельних дій. UML-діаграма взаємодії фокусується на обміні повідомленнями та викликами методів між конкретними об’єктами або компонентами системи у хронологічному порядку.
+4. Як здійснюється управління користувачами через серверну частину? Управління користувачами здійснюється через захищені кінцеві точки адміністративного прикладного програмного інтерфейсу, які дозволяють створювати облікові записи, призначати або змінювати їхні ролі доступу, змінювати статус активності (блокувати чи розблоковувати доступ) із обов’язковою фіксацією кожної такої зміни у системному журналі аудиту.
+ДОДАТОК А Програмний код сервісу бізнес-логіки (BusinessLogicService.cs) 
+ 1 using System.Text.Json;
+  2 using DiveGuardLogistics.Server.Data;
+  3 using DiveGuardLogistics.Server.Models;
+  4 using Microsoft.EntityFrameworkCore;
+  5 
+  6 namespace DiveGuardLogistics.Server.Services
+  7 {
+  8     public class BusinessLogicService
+  9     {
+ 10         private readonly DiveGuardDbContext _context;
+ 11 
+ 12         public BusinessLogicService(DiveGuardDbContext context)
+ 13         {
+ 14             _context = context;
+ 15         }
+ 16 
+ 17         public async Task<object?> CalculateEquipmentResourceAsync(int equipmentItemId)
+ 18         {
+ 19             var item = await _context.EquipmentItems
+ 20                 .Include(i => i.Passport)
+ 21                 .FirstOrDefaultAsync(i => i.Id == equipmentItemId);
+ 22 
+ 23             if (item == null || item.Passport == null) return null;
+ 24 
+ 25             var recentAlertsCount = await _context.TelemetryLogs
+ 26                 .CountAsync(t => t.IsAlertTriggered && t.RecordedAtUtc >= DateTime.UtcNow.AddDays(-30));
+ 27 
+ 28             double cycleWearPercent = (double)item.CurrentDiveCycles / item.Passport.MaxDiveCycles * 100.0;
+ 29             double totalDays = item.Passport.MaintenanceIntervalDays;
+ 30             double daysPassed = (DateTime.UtcNow - item.LastMaintenanceDateUtc).TotalDays;
+ 31             double timeWearPercent = Math.Max(0, (daysPassed / totalDays) * 100.0);
+ 32 
+ 33             double climatePenalty = recentAlertsCount * 1.5;
+ 34 
+ 35             double calculatedDegradation = Math.Min(100.0,
+ 36                 Math.Round(cycleWearPercent * 0.50 + timeWearPercent * 0.35 + climatePenalty, 2));
+ 37 
+ 38             item.DegradationIndex = calculatedDegradation;
+ 39 
+ 40             int remainingCycles = Math.Max(0,
+ 41                 (int)Math.Round(item.Passport.MaxDiveCycles * (1.0 - calculatedDegradation / 100.0)));
+ 42 
+ 43             if (calculatedDegradation >= 95.0 || item.NextMaintenanceDateUtc < DateTime.UtcNow)
+ 44             {
+ 45                 item.Status = "Blocked";
+ 46             }
+ 47 
+ 48             await _context.SaveChangesAsync();
+ 49 
+ 50             return new
+ 51             {
+ 52                 item.Id,
+ 53                 item.SerialNumber,
+ 54                 Model = item.Passport.ModelName,
+ 55                 item.Status,
+ 56                 CycleWearPercent = Math.Round(cycleWearPercent, 2),
+ 57                 TimeWearPercent = Math.Round(timeWearPercent, 2),
+ 58                 ClimateAlertsLast30Days = recentAlertsCount,
+ 59                 DegradationIndex = calculatedDegradation,
+ 60                 EstimatedRemainingDiveCycles = remainingCycles
+ 61             };
+ 62         }
+ 63 
+ 64         public async Task<object> GetClimateAnalyticsAsync(string? rackCode = null)
+ 65         {
+ 66             var query = _context.TelemetryLogs.AsQueryable();
+ 67             if (!string.IsNullOrWhiteSpace(rackCode))
+ 68             {
+ 69                 query = query.Where(t => t.RackCode == rackCode);
+ 70             }
+ 71 
+ 72             var logs = await query.ToListAsync();
+ 73             if (!logs.Any())
+ 74             {
+ 75                 return new { message = "Дані телеметрії за вказаним фільтром відсутні." };
+ 76             }
+ 77 
+ 78             int totalCount = logs.Count;
+ 79             int alertCount = logs.Count(l => l.IsAlertTriggered);
+ 80 
+ 81             return new
+ 82             {
+ 83                 RackCode = rackCode ?? "Усі стелажі",
+ 84                 TotalMeasurements = totalCount,
+ 85                 AlertMeasurements = alertCount,
+ 86                 ViolationRatePercent = Math.Round((double)alertCount / totalCount * 100.0, 2),
+ 87                 TemperatureC = new
+ 88                 {
+ 89                     Min = Math.Round(logs.Min(l => l.TemperatureC), 2),
+ 90                     Max = Math.Round(logs.Max(l => l.TemperatureC), 2),
+ 91                     Avg = Math.Round(logs.Average(l => l.TemperatureC), 2)
+ 92                 },
+ 93                 HumidityPercent = new
+ 94                 {
+ 95                     Min = Math.Round(logs.Min(l => l.HumidityPercent), 2),
+ 96                     Max = Math.Round(logs.Max(l => l.HumidityPercent), 2),
+ 97                     Avg = Math.Round(logs.Average(l => l.HumidityPercent), 2)
+ 98                 }
+ 99             };
+100         }
+101 
+102         public string GenerateChecklistDraftFromManual(string modelName, string manualExcerpt)
+103         {
+104             var steps = new List<object>
+105             {
+106                 new { step = 1, title = "Візуальний огляд корпусу та шлангів на наявність мікротріщин", required = true },
+107                 new { step = 2, title = "Перевірка цілісності еластомерних ущільнювачів (O-ring)", required = true }
+108             };
+109 
+110             string lowerText = manualExcerpt.ToLowerInvariant();
+111             if (lowerText.Contains("тиск") || lowerText.Contains("pressure") || lowerText.Contains("бар"))
+112             {
+113                 steps.Add(new { step = steps.Count + 1, title = "Контрольний замір проміжного та робочого тиску редуктора", required = true });
+114             }
+115             if (lowerText.Contains("мембран") || lowerText.Contains("diaphragm") || lowerText.Contains("клапан"))
+116             {
+117                 steps.Add(new { step = steps.Count + 1, title = "Тестування герметичності клапана видиху та еластичності мембрани", required = true });
+118             }
+119             if (lowerText.Contains("акумулятор") || lowerText.Contains("battery") || lowerText.Contains("компресор"))
+120             {
+121                 steps.Add(new { step = steps.Count + 1, title = "Діагностика ємності акумуляторного модуля та пускового струму", required = true });
+122             }
+123 
+124             var draft = new
+125             {
+126                 status = "Draft",
+127                 model = modelName,
+128                 generatedAtUtc = DateTime.UtcNow,
+129                 requiresEngineerApproval = true,
+130                 checklistItems = steps
+131             };
+132 
+133             return JsonSerializer.Serialize(draft, new JsonSerializerOptions { WriteIndented = true });
+134         }
+135 
+136         public object ConvertUnits(double value, string unitType)
+137         {
+138             return unitType.ToLowerInvariant() switch
+139             {
+140                 "bar_to_psi" => new { input = $"{value} bar", output = $"{Math.Round(value * 14.5038, 2)} PSI" },
+141                 "psi_to_bar" => new { input = $"{value} PSI", output = $"{Math.Round(value / 14.5038, 2)} bar" },
+142                 "c_to_f" => new { input = $"{value} °C", output = $"{Math.Round(value * 9.0 / 5.0 + 32.0, 2)} °F" },
+143                 "f_to_c" => new { input = $"{value} °F", output = $"{Math.Round((value - 32.0) * 5.0 / 9.0, 2)} °C" },
+144                 "m_to_ft" => new { input = $"{value} m", output = $"{Math.Round(value * 3.28084, 2)} ft" },
+145                 "ft_to_m" => new { input = $"{value} ft", output = $"{Math.Round(value / 3.28084, 2)} m" },
+146                 _ => new { error = "Непідтримуваний тип конвертації. Доступні: bar_to_psi, psi_to_bar, c_to_f, f_to_c, m_to_ft, ft_to_m." }
+147             };
+148         }
+149     }
+150 }
+ДОДАТОК Б Програмний код контролера адміністрування (AdminController.cs) 
+1 using System.Text;
+  2 using System.Text.Json;
+  3 using DiveGuardLogistics.Server.Data;
+  4 using DiveGuardLogistics.Server.Models;
+  5 using Microsoft.AspNetCore.Mvc;
+  6 using Microsoft.EntityFrameworkCore;
+  7 
+  8 namespace DiveGuardLogistics.Server.Controllers
+  9 {
+ 10     [ApiController]
+ 11     [Route("api/[controller]")]
+ 12     public class AdminController : ControllerBase
+ 13     {
+ 14         private readonly DiveGuardDbContext _context;
+ 15 
+ 16         public AdminController(DiveGuardDbContext context)
+ 17         {
+ 18             _context = context;
+ 19         }
+ 20 
+ 21         [HttpPut("users/{userId}/role")]
+ 22         public async Task<IActionResult> UpdateUserRoleAndStatus(int userId, [FromQuery] string newRole, [FromQuery] bool isActive = true)
+ 23         {
+ 24             var allowedRoles = new[] { "Admin", "Engineer", "Storekeeper" };
+ 25             if (!allowedRoles.Contains(newRole))
+ 26                 return BadRequest(new { message = "Неприпустима роль. Дозволені: Admin, Engineer, Storekeeper." });
+ 27 
+ 28             var user = await _context.Users.FindAsync(userId);
+ 29             if (user == null)
+ 30                 return NotFound(new { message = "Користувача не знайдено." });
+ 31 
+ 32             string oldRole = user.Role;
+ 33             user.Role = newRole;
+ 34             user.IsActive = isActive;
+ 35 
+ 36             _context.AuditLogs.Add(new AuditLog
+ 37             {
+ 38                 UserId = userId,
+ 39                 Action = "UPDATE_USER_ACCESS",
+ 40                 Details = $"Змінено роль користувача {user.Email}: {oldRole} -> {newRole}, Active={isActive}"
+ 41             });
+ 42 
+ 43             await _context.SaveChangesAsync();
+ 44             return Ok(new { message = "Права доступу користувача оновлено.", user });
+ 45         }
+ 46 
+ 47         [HttpGet("audit-logs")]
+ 48         public async Task<ActionResult<IEnumerable<AuditLog>>> GetAuditLogs([FromQuery] int limit = 50)
+ 49         {
+ 50             return await _context.AuditLogs
+ 51                 .OrderByDescending(l => l.TimestampUtc)
+ 52                 .Take(limit)
+ 53                 .ToListAsync();
+ 54         }
+ 55 
+ 56         [HttpGet("settings")]
+ 57         public async Task<ActionResult<IEnumerable<SystemSetting>>> GetSystemSettings()
+ 58         {
+ 59             return await _context.SystemSettings.ToListAsync();
+ 60         }
+ 61 
+ 62         [HttpPost("settings")]
+ 63         public async Task<IActionResult> UpsertSystemSetting([FromBody] SystemSetting setting)
+ 64         {
+ 65             var existing = await _context.SystemSettings.FirstOrDefaultAsync(s => s.Key == setting.Key);
+ 66             if (existing == null)
+ 67             {
+ 68                 _context.SystemSettings.Add(setting);
+ 69             }
+ 70             else
+ 71             {
+ 72                 existing.Value = setting.Value;
+ 73                 existing.Description = setting.Description;
+ 74             }
+ 75 
+ 76             _context.AuditLogs.Add(new AuditLog
+ 77             {
+ 78                 Action = "UPDATE_SYSTEM_SETTING",
+ 79                 Details = $"Оновлено системний параметр «{setting.Key}» = «{setting.Value}»"
+ 80             });
+ 81 
+ 82             await _context.SaveChangesAsync();
+ 83             return Ok(new { message = "Системний параметр збережено.", setting });
+ 84         }
+ 85 
+ 86         [HttpGet("export-data")]
+ 87         public async Task<IActionResult> ExportSystemData()
+ 88         {
+ 89             var exportPayload = new
+ 90             {
+ 91                 ExportedAtUtc = DateTime.UtcNow,
+ 92                 UsersCount = await _context.Users.CountAsync(),
+ 93                 Passports = await _context.EquipmentPassports.ToListAsync(),
+ 94                 Items = await _context.EquipmentItems.ToListAsync(),
+ 95                 MaintenanceRecords = await _context.MaintenanceRecords.ToListAsync(),
+ 96                 IssueActs = await _context.IssueActs.ToListAsync(),
+ 97                 Settings = await _context.SystemSettings.ToListAsync()
+ 98             };
+ 99 
+100             _context.AuditLogs.Add(new AuditLog
+101             {
+102                 Action = "EXPORT_SYSTEM_DATA",
+103                 Details = "Виконано повний експорт даних системи у формат JSON"
+104             });
+105             await _context.SaveChangesAsync();
+106 
+107             var jsonBytes = Encoding.UTF8.GetBytes(
+108                 JsonSerializer.Serialize(exportPayload, new JsonSerializerOptions { WriteIndented = true }));
+109 
+110             return File(jsonBytes, "application/json", $"diveguard_backup_{DateTime.UtcNow:yyyyMMdd_HHmm}.json");
+111         }
+112 
+113         [HttpPost("backup-database")]
+114         public async Task<IActionResult> CreateDatabaseBackup()
+115         {
+116             string backupFolder = Path.Combine(Directory.GetCurrentDirectory(), "Backups");
+117             Directory.CreateDirectory(backupFolder);
+118 
+119             string fileName = $"DiveGuardLogisticsDb_{DateTime.UtcNow:yyyyMMdd_HHmmss}.bak";
+120             string fullPath = Path.Combine(backupFolder, fileName);
+121 
+122             string sql = $"BACKUP DATABASE [DiveGuardLogisticsDb] TO DISK = '{fullPath}' WITH INIT";
+123             await _context.Database.ExecuteSqlRawAsync(sql);
+124 
+125             _context.AuditLogs.Add(new AuditLog
+126             {
+127                 Action = "DATABASE_BACKUP",
+128                 Details = $"Створено резервну копію БД: {fileName}"
+129             });
+130             await _context.SaveChangesAsync();
+131 
+132             return Ok(new { message = "Резервну копію бази даних успішно створено.", backupFile = fileName });
+133         }
+134     }
+135 }
