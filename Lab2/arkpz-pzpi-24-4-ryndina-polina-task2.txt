@@ -1,0 +1,424 @@
+﻿Міністерство освіти і науки України Харківський національний університет радіоелектроніки
+Кафедра програмної інженерії
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Лабораторна робота  №2
+з дисципліни: “Аналіз та рефакторинг коду”
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Виконала: ст. гр. ПЗПІ-24-4 Риндіна Поліна Юріївна Перевірив: асистент кафедри ПІ
+Дашенков Дмитро Сергійович
+
+
+
+
+
+
+
+
+
+
+
+
+Харків 2026
+ЛАБОРАТОРНА РОБОТА № 2
+«Розробка бази даних для серверної частини системи та прикладного програмного інтерфейсу» 
+Мета роботи: ознайомитися з процесом проєктування та програмної реалізації серверної частини програмної системи, включно з проєктуванням реляційної бази даних, розробкою прикладного програмного інтерфейсу для взаємодії з клієнтськими застосунками та перевіркою їхньої взаємодії; оволодіти методами побудови діаграм мовою UML та діаграм «сутність – зв’язок» (ER), роботи з розподіленими репозиторіями програмного коду та оформлення технічної документації.
+1 АРХІТЕКТУРНІ РІШЕННЯ ТА ПРОЄКТУВАННЯ БАЗИ ДАНИХ
+1.1 Опис інженерних рішень та моделей предметної області
+Серверна частина програмної системи «DiveGuard Logistics» розроблена за багатошаровою клієнт-серверною архітектурою з використанням платформи .NET 8, вебфреймворку ASP.NET Core Web API та об’єктно-реляційного відображення Entity Framework Core (підхід Code-First). Як систему керування базами даних обрано реляційну СУБД Microsoft SQL Server.
+Вибір зазначеного стека технологій зумовлений високою продуктивністю обробки мережевих запитів, суворою типізацією мови програмування C#, вбудованою підтримкою валідації моделей даних та автоматичною генерацією інтерактивної документації прикладного програмного інтерфейсу за стандартом OpenAPI (Swagger). Для забезпечення коректної роботи в географічно розподіленому середовищі всі часові мітки зберігаються у базі даних в універсальному координованому часі (UTC).
+Взаємодія основних дійових осіб (комірника, сервісного інженера, адміністратора системи та апаратного контролера Інтернету речей на базі мікроконтролера ESP32) із серверною частиною наведена на рисунку 1.1.
+  
+
+Рисунок 1.1 – UML-діаграма прецедентів серверної частини програмної системи 
+Основними функціональними модулями серверної частини є модуль керування обліковими записами та ролями доступу, модуль обліку технічних паспортів та одиниць водолазного спорядження, модуль алгоритмічної перевірки придатності спорядження за мітками бездротового зв’язку ближнього радіуса дії (NFC) та модуль приймання потокової телеметрії мікроклімату складських приміщень.
+Інформаційна модель предметної області охоплює вісім взаємопов’язаних сутностей:
+1. Users – облікові записи працівників із розмежуванням ролей (адміністратор, сервісний інженер, комірник);
+2. EquipmentPassports – довідник технічних паспортів моделей водолазного спорядження з нормативними обмеженнями щодо максимальної кількості циклів занурень, періодичності технічного огляду та допустимого діапазону температури й відносної вологості зберігання;
+3. EquipmentItems – конкретні фізичні екземпляри спорядження на складі, оснащені унікальними серійними номерами та ідентифікаторами NFC-міток;
+4. EquipmentKits – логічні комплекти спорядження, що формуються під виїзні експедиції;
+5. KitItems – проміжна сутність для реалізації зв’язку «багато-до-багатьох» між комплектами та одиницями спорядження;
+6. MaintenanceRecords – журнал проведених технічних обслуговувань і затверджених контрольних переліків перевірки;
+7. IssueActs – акти видачі та повернення спорядження із фіксацією проходження передвиїзної перевірки та електронного підпису відповідальної особи;
+8. TelemetryLogs – журнал вимірювань температури та відносної вологості повітря у місцях зберігання, отриманих від апаратного контролера.
+Концептуальна модель даних «сутність – зв’язок» наведена на рисунку 1.2.
+  
+
+Рисунок 1.2 – ER-діаграма бази даних програмної системи 
+Наведена концептуальна схема забезпечує цілісність даних та однозначну ідентифікацію кожного фізичного вузла спорядження на всіх етапах його життєвого циклу.
+1.2 Нормалізація та фізична структура бази даних
+Спроєктована реляційна база даних приведена до третьої нормальної форми (3NF):
+1. перша нормальна форма (1NF) досягнута шляхом забезпечення атомарності всіх атрибутів таблиць, відсутності повторюваних груп полів та наявності унікального первинного ключа (Id) у кожній таблиці;
+2. друга нормальна форма (2NF) забезпечена виконанням умов 1NF та відсутністю часткових функціональних залежностей неключових атрибутів від складених ключів, оскільки кожна таблиця має простий сурогатний первинний ключ, а зв’язок «багато-до-багатьох» між комплектами й одиницями спорядження декомпозовано через проміжну таблицю KitItems;
+3. третя нормальна форма (3NF) досягнута шляхом усунення транзитивних залежностей: нормативні характеристики моделі спорядження (максимальний ресурс занурень, інтервал технічного огляду, температурно-вологісні норми) винесено з таблиці екземплярів EquipmentItems до окремої довідкової таблиці EquipmentPassports.
+Фізична структура таблиць бази даних із зазначенням типів даних, первинних (PK), зовнішніх (FK) та унікальних (UNIQUE) ключів наведена на рисунку 1.3.
+  
+
+Рисунок 1.3 – Діаграма фізичної структури бази даних 
+Для запобігання виникненню циклічних шляхів каскадного видалення у СКБД Microsoft SQL Server для зв’язків між таблицею користувачів Users та таблицями журналів MaintenanceRecords і IssueActs встановлено стратегію обмеження видалення (DeleteBehavior.Restrict).
+2 СПЕЦИФІКАЦІЯ ПРИКЛАДНОГО ПРОГРАМНОГО ІНТЕРФЕЙСУ (API)
+Для взаємодії серверної частини з вебклієнтом, мобільним застосунком та апаратним контролером обрано архітектурний стиль REST із передаванням даних у форматі JSON за протоколом HTTPS. Перелік реалізованих кінцевих точок маршрутів наведено в таблиці 2.1.
+Таблиця 2.1 – Специфікація кінцевих точок прикладного програмного інтерфейсу
+Метод HTTP
+	Шлях маршруту
+	Призначення кінцевої точки
+	Вхідні параметри / тіло запиту
+	Формат відповіді
+	GET
+	/api/Users
+	Отримання переліку всіх користувачів системи
+	Відсутні
+	Код 200, масив JSON-об’єктів User
+	GET
+	/api/Users/{id}
+	Отримання даних користувача за ідентифікатором
+	Параметр шляху id (ціле число)
+	Код 200 (об’єкт User) або код 404
+	POST
+	/api/Users
+	Створення нового облікового запису користувача
+	JSON-об’єкт User у тілі запиту
+	Код 201, створений об’єкт User
+	PUT
+	/api/Users/{id}
+	Оновлення даних і ролі користувача
+	Параметр id та JSON-об’єкт User
+	Код 204 або код 400 / 404
+	DELETE
+	/api/Users/{id}
+	Видалення облікового запису користувача
+	Параметр шляху id (ціле число)
+	Код 204 або код 404
+	GET
+	/api/Equipment/passports
+	Отримання довідника технічних паспортів моделей
+	Відсутні
+	Код 200, масив EquipmentPassport
+	POST
+	/api/Equipment/passports
+	Реєстрація нового технічного паспорта моделі
+	JSON-об’єкт EquipmentPassport
+	Код 200, збережений паспорт
+	GET
+	/api/Equipment/items
+	Отримання переліку всіх одиниць спорядження
+	Відсутні
+	Код 200, масив EquipmentItem
+	POST
+	/api/Equipment/items
+	Додавання нової одиниці спорядження на облік
+	JSON-об’єкт EquipmentItem
+	Код 200, збережена одиниця
+	GET
+	/api/Equipment/nfc/{nfcUid}
+	Перевірка статусу придатності за NFC-міткою
+	Параметр шляху nfcUid (рядок)
+	Код 200 (звіт про придатність) або 404
+	POST
+	/api/Operations/issue
+	Оформлення акту видачі спорядження з перевіркою обмежень
+	JSON-об’єкт IssueAct у тілі запиту
+	Код 200 (підтвердження) або 400 (блокування)
+	PUT
+	/api/Operations/return/{actId}
+	Реєстрація повернення спорядження та оновлення ресурсу
+	Параметр actId, параметр запиту completedDives
+	Код 200 або код 400 / 404
+	POST
+	/api/Operations/maintenance
+	Реєстрація результатів технічного обслуговування
+	JSON-об’єкт MaintenanceRecord
+	Код 200, оновлений статус одиниці
+	POST
+	/api/Operations/telemetry
+	Приймання пакета телеметрії мікроклімату від пристрою IoT
+	JSON-об’єкт TelemetryLog
+	Код 200, результат аналізу відхилень
+	GET
+	/api/Operations/telemetry
+	Отримання останніх 20 записів телеметрії мікроклімату
+	Відсутні
+	Код 200, масив TelemetryLog
+	Нижче наведено приклади обміну повідомленнями під час виконання ключових операцій перевірки придатності та блокування видачі простроченого спорядження.
+Приклад запиту перевірки статусу придатності за NFC-міткою (GET /api/Equipment/nfc/04FF9988776655):
+{
+  "id": 2,
+  "serialNumber": "APX-2025-099",
+  "nfcTagUid": "04FF9988776655",
+  "model": "Apeks XTX200 Regulator",
+  "status": "Blocked",
+  "isReadyForDive": false,
+  "currentDiveCycles": 490,
+  "degradationIndex": 92,
+  "nextMaintenanceDateUtc": "2026-11-19T10:00:00Z"
+}
+Приклад запиту на оформлення акту видачі спорядження (POST /api/Operations/issue): 
+{
+  "equipmentItemId": 2,
+  "storekeeperId": 3,
+  "diverName": "Петренко Дмитро Олегович",
+  "preTripChecklistPassed": true,
+  "digitalSignatureHash": "SHA256_9F86D081884C7D659A2FEAA0C55AD015"
+}
+Приклад відповіді сервера при спробі видати спорядження з простроченим терміном технічного огляду (код відповіді 400 Bad Request): 
+{
+  "message": "БЛОКУВАННЯ ВИДАЧІ: сплив термін технічного огляду, вичерпано ресурс занурень або позиція вже видана.",
+  "status": "Blocked"
+}
+Приклад запиту передавання телеметрії мікроклімату від контролера ESP32 (POST /api/Operations/telemetry): 
+{
+  "rackCode": "RACK-A1",
+  "temperatureC": 28.4,
+  "humidityPercent": 72.0
+}
+Наведена специфікація повністю охоплює сценарії взаємодії клієнтських застосунків із серверною частиною системи.
+3 ПРОГРАМНА РЕАЛІЗАЦІЯ СЕРВЕРНОЇ ЧАСТИНИ
+Програмна реалізація взаємодії серверної частини із системою керування базами даних виконана за допомогою класу контексту DiveGuardDbContext (наслідує DbContext бібліотеки Entity Framework Core), який визначає набори сутностей DbSet<T> та правила побудови індексів і зовнішніх ключів. Повний пронумерований лістинг коду контексту бази даних наведено у додатку А.
+Обробку мережевих запитів від клієнтських застосунків та бізнес-логіку алгоритмічного блокування видачі спорядження, обліку технічного обслуговування і перерахунку індексу деградації при порушенні мікроклімату реалізовано у контролері OperationsController. Пронумерований програмний код контролера наведено у додатку Б.
+4 ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ ТЕСТУВАННЯ
+Функціональне тестування розробленої серверної частини та її взаємодії з реляційною базою даних Microsoft SQL Server проведено за допомогою інтерактивного середовища Swagger UI. Відеозапис демонстрації опубліковано на платформі YouTube за посиланням: 
+https://youtu.be/ZlU3f7VkBKw
+ВИСНОВКИ
+Під час виконання лабораторної роботи № 2 було спроєктовано та реалізовано серверну частину програмної системи «DiveGuard Logistics» на базі платформи .NET 8, фреймворку ASP.NET Core Web API та СУБД Microsoft SQL Server. Побудовано UML-діаграму прецедентів, ER-діаграму та фізичну схему бази даних, приведену до третьої нормальної форми. Реалізовано прикладний програмний інтерфейс REST API, який забезпечує керування обліковими записами, перевірку придатності спорядження за NFC-міткою, автоматичне блокування видачі прострочених позицій та облік телеметрії мікроклімату.
+ВІДПОВІДІ НА КОНТРОЛЬНІ ПИТАННЯ
+1. Які функції виконує серверна частина системи? 
+Серверна частина системи забезпечує централізоване зберігання, валідацію та оброблення даних у СУБД, виконання бізнес-логіки, автентифікацію та розмежування прав доступу користувачів, інтеграцію із зовнішніми сервісами й апаратними модулями, а також надання стандартизованого програмного інтерфейсу для обміну даними з клієнтськими застосунками.
+2. Які основні елементи містить ER діаграма? 
+Діаграма «сутність – зв’язок»  містить три базові елементи: сутності, атрибути та зв’язки.
+3. У чому відмінність між REST та GraphQL API?
+ REST API базується на використанні стандартних методів протоколу HTTP та фіксованого набору уніфікованих ресурсних маршрутів, кожен із яких повертає заздалегідь визначену структуру даних. GraphQL API використовує єдину точку входу та декларативну мову запитів, яка дозволяє клієнту самостійно визначати точний перелік необхідних полів і вкладених сутностей в одному запиті, усуваючи надлишкову або недостатню вибірку даних.
+4. Які типи запитів використовуються для взаємодії з БД через API?
+ Для реалізації базових операцій керування даними через REST API використовуються чотири основні типи HTTP-запитів: POST – для створення нових записів у базі даних (операція Create); GET –  для читання та пошуку записів (операція Read); PUT або PATCH – для повного чи часткового оновлення наявних записів (операція Update); DELETE – для видалення записів із бази даних (операція Delete).
+ДОДАТОК А Програмний код контексту бази даних (DiveGuardDbContext.cs) 
+1 using DiveGuardLogistics.Server.Models;
+  2 using Microsoft.EntityFrameworkCore;
+  3 
+  4 namespace DiveGuardLogistics.Server.Data
+  5 {
+  6     public class DiveGuardDbContext : DbContext
+  7     {
+  8         public DiveGuardDbContext(DbContextOptions<DiveGuardDbContext> options) : base(options)
+  9         {
+ 10         }
+ 11 
+ 12         public DbSet<User> Users => Set<User>();
+ 13         public DbSet<EquipmentPassport> EquipmentPassports => Set<EquipmentPassport>();
+ 14         public DbSet<EquipmentItem> EquipmentItems => Set<EquipmentItem>();
+ 15         public DbSet<EquipmentKit> EquipmentKits => Set<EquipmentKit>();
+ 16         public DbSet<KitItem> KitItems => Set<KitItem>();
+ 17         public DbSet<MaintenanceRecord> MaintenanceRecords => Set<MaintenanceRecord>();
+ 18         public DbSet<IssueAct> IssueActs => Set<IssueAct>();
+ 19         public DbSet<TelemetryLog> TelemetryLogs => Set<TelemetryLog>();
+ 20 
+ 21         protected override void OnModelCreating(ModelBuilder modelBuilder)
+ 22         {
+ 23             base.OnModelCreating(modelBuilder);
+ 24 
+ 25             modelBuilder.Entity<User>()
+ 26                 .HasIndex(u => u.Email)
+ 27                 .IsUnique();
+ 28 
+ 29             modelBuilder.Entity<EquipmentItem>()
+ 30                 .HasIndex(e => e.SerialNumber)
+ 31                 .IsUnique();
+ 32 
+ 33             modelBuilder.Entity<EquipmentItem>()
+ 34                 .HasIndex(e => e.NfcTagUid)
+ 35                 .IsUnique();
+ 36 
+ 37             modelBuilder.Entity<MaintenanceRecord>()
+ 38                 .HasOne(m => m.Engineer)
+ 39                 .WithMany(u => u.MaintenanceRecords)
+ 40                 .HasForeignKey(m => m.EngineerId)
+ 41                 .OnDelete(DeleteBehavior.Restrict);
+ 42 
+ 43             modelBuilder.Entity<IssueAct>()
+ 44                 .HasOne(a => a.Storekeeper)
+ 45                 .WithMany(u => u.IssueActs)
+ 46                 .HasForeignKey(a => a.StorekeeperId)
+ 47                 .OnDelete(DeleteBehavior.Restrict);
+ 48         }
+ 49     }
+ 50 }
+ДОДАТОК Б Програмний код контролера бізнес-логіки (OperationsController.cs) 
+  1 using DiveGuardLogistics.Server.Data;
+  2 using DiveGuardLogistics.Server.Models;
+  3 using Microsoft.AspNetCore.Mvc;
+  4 using Microsoft.EntityFrameworkCore;
+  5 
+  6 namespace DiveGuardLogistics.Server.Controllers
+  7 {
+  8     [ApiController]
+  9     [Route("api/[controller]")]
+ 10     public class OperationsController : ControllerBase
+ 11     {
+ 12         private readonly DiveGuardDbContext _context;
+ 13 
+ 14         public OperationsController(DiveGuardDbContext context)
+ 15         {
+ 16             _context = context;
+ 17         }
+ 18 
+ 19         [HttpPost("issue")]
+ 20         public async Task<IActionResult> IssueEquipment([FromBody] IssueAct act)
+ 21         {
+ 22             var item = await _context.EquipmentItems
+ 23                 .Include(i => i.Passport)
+ 24                 .FirstOrDefaultAsync(i => i.Id == act.EquipmentItemId);
+ 25 
+ 26             if (item == null)
+ 27                 return NotFound(new { message = "Одиницю спорядження не знайдено." });
+ 28 
+ 29             if (!act.PreTripChecklistPassed)
+ 30                 return BadRequest(new { message = "Видачу заблоковано: не пройдено передвиїзний контрольний перелік." });
+ 31 
+ 32             if (item.NextMaintenanceDateUtc < DateTime.UtcNow ||
+ 33                 (item.Passport != null && item.CurrentDiveCycles >= item.Passport.MaxDiveCycles) ||
+ 34                 item.Status == "Blocked" || item.Status == "Issued")
+ 35             {
+ 36                 item.Status = "Blocked";
+ 37                 await _context.SaveChangesAsync();
+ 38                 return BadRequest(new
+ 39                 {
+ 40                     message = "БЛОКУВАННЯ ВИДАЧІ: сплив термін технічного огляду, вичерпано ресурс занурень або позиція вже видана.",
+ 41                     status = item.Status
+ 42                 });
+ 43             }
+ 44 
+ 45             item.Status = "Issued";
+ 46             act.IssuedAtUtc = DateTime.UtcNow;
+ 47             act.ReturnedAtUtc = null;
+ 48 
+ 49             _context.IssueActs.Add(act);
+ 50             await _context.SaveChangesAsync();
+ 51 
+ 52             return Ok(new { message = "Акт видачі успішно сформовано.", actId = act.Id });
+ 53         }
+ 54 
+ 55         [HttpPut("return/{actId}")]
+ 56         public async Task<IActionResult> ReturnEquipment(int actId, [FromQuery] int completedDives = 1)
+ 57         {
+ 58             var act = await _context.IssueActs
+ 59                 .Include(a => a.EquipmentItem)
+ 60                 .FirstOrDefaultAsync(a => a.Id == actId);
+ 61 
+ 62             if (act == null) return NotFound(new { message = "Акт видачі не знайдено." });
+ 63             if (act.ReturnedAtUtc != null) return BadRequest(new { message = "Спорядження за цим актом уже повернуто." });
+ 64 
+ 65             act.ReturnedAtUtc = DateTime.UtcNow;
+ 66             if (act.EquipmentItem != null)
+ 67             {
+ 68                 act.EquipmentItem.CurrentDiveCycles += completedDives;
+ 69                 act.EquipmentItem.DegradationIndex = Math.Round(act.EquipmentItem.DegradationIndex + completedDives * 0.2, 2);
+ 70                 act.EquipmentItem.Status = "Available";
+ 71             }
+ 72 
+ 73             await _context.SaveChangesAsync();
+ 74             return Ok(new { message = "Повернення зареєстровано, лічильник циклів занурень оновлено." });
+ 75         }
+ 76 
+ 77         [HttpPost("maintenance")]
+ 78         public async Task<IActionResult> RecordMaintenance([FromBody] MaintenanceRecord record)
+ 79         {
+ 80             var item = await _context.EquipmentItems
+ 81                 .Include(i => i.Passport)
+ 82                 .FirstOrDefaultAsync(i => i.Id == record.EquipmentItemId);
+ 83 
+ 84             if (item == null) return NotFound(new { message = "Одиницю спорядження не знайдено." });
+ 85 
+ 86             record.PerformedAtUtc = DateTime.UtcNow;
+ 87             _context.MaintenanceRecords.Add(record);
+ 88 
+ 89             if (record.IsApproved)
+ 90             {
+ 91                 int interval = item.Passport?.MaintenanceIntervalDays ?? 180;
+ 92                 item.LastMaintenanceDateUtc = DateTime.UtcNow;
+ 93                 item.NextMaintenanceDateUtc = DateTime.UtcNow.AddDays(interval);
+ 94                 item.Status = "Available";
+ 95                 item.DegradationIndex = Math.Max(0, Math.Round(item.DegradationIndex * 0.5, 2));
+ 96             }
+ 97 
+ 98             await _context.SaveChangesAsync();
+ 99             return Ok(new { message = "Запис технічного обслуговування збережено.", newStatus = item.Status });
+100         }
+101 
+102         [HttpPost("telemetry")]
+103         public async Task<IActionResult> PostTelemetry([FromBody] TelemetryLog log)
+104         {
+105             log.RecordedAtUtc = DateTime.UtcNow;
+106             log.IsAlertTriggered = log.TemperatureC < 10.0 || log.TemperatureC > 25.0 ||
+107                                    log.HumidityPercent < 30.0 || log.HumidityPercent > 65.0;
+108 
+109             _context.TelemetryLogs.Add(log);
+110 
+111             if (log.IsAlertTriggered)
+112             {
+113                 var storedItems = await _context.EquipmentItems
+114                     .Where(i => i.Status == "Available")
+115                     .ToListAsync();
+116 
+117                 foreach (var item in storedItems)
+118                 {
+119                     item.DegradationIndex = Math.Round(item.DegradationIndex + 0.15, 2);
+120                 }
+121             }
+122 
+123             await _context.SaveChangesAsync();
+124             return Ok(new
+125             {
+126                 message = log.IsAlertTriggered
+127                     ? "Зафіксовано відхилення мікроклімату! Індекс деградації спорядження перераховано."
+128                     : "Показники мікроклімату в межах норми.",
+129                 log
+130             });
+131         }
+132 
+133         [HttpGet("telemetry")]
+134         public async Task<ActionResult<IEnumerable<TelemetryLog>>> GetTelemetry()
+135         {
+136             return await _context.TelemetryLogs
+137                 .OrderByDescending(t => t.RecordedAtUtc)
+138                 .Take(20)
+139                 .ToListAsync();
+140         }
+141     }
+142 }
