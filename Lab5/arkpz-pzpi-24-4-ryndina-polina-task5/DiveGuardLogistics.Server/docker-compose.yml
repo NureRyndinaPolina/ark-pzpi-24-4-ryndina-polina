@@ -1,0 +1,31 @@
+﻿version: '3.8'
+
+services:
+  mssql-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: diveguard-mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "DiveGuard_StrongPass2026!"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    volumes:
+      - diveguard_sql_data:/var/opt/mssql
+
+  diveguard-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: diveguard-server-api
+    depends_on:
+      - mssql-db
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:8080"
+      ConnectionStrings__DefaultConnection: "Server=mssql-db,1433;Database=DiveGuardLogisticsDb;User Id=sa;Password=DiveGuard_StrongPass2026!;TrustServerCertificate=True"
+    ports:
+      - "8080:8080"
+
+volumes:
+  diveguard_sql_data:
