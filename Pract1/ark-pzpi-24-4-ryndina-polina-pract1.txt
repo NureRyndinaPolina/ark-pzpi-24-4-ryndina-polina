@@ -10,7 +10,7 @@
 
 
 Виконала                                Перевірив
-ст. гр. ПЗПІ-24-4                       ст. викладач катедри ПІ
+ст. гр. ПЗПІ-24-4                       ст. викладач кафедри ПІ
 Риндіна Поліна Юріївна                  Сокорчук Ігор Петрович
 
 
@@ -19,7 +19,7 @@
 1 ІСТОРІЯ ЗМІН
 №   Дата        Версія звіту   Опис змін та виправлень
 1   28.10.2026  0.1            Створено розділ «Завдання»
-2   05.10.2026  0.1            Створено розділ «Опис виконаної роботи»
+2   05.11.2026  0.1            Створено розділ «Опис виконаної роботи»
 3   05.11.2026  0.1            Створено розділ «Висновки»
 4   05.11.2026  0.1            Створено розділ «Використані джерела»
 5   06.11.2026  0.1            Створено розділ «Додаток А»
@@ -31,7 +31,7 @@
 
 3 ОПИС ВИКОНАНОЇ РОБОТИ
      3.1 Правила оформлення коду Python
-     Правила оформлення Python потрібні для того, щоб програмний код мав зрозумілу та послідовну структуру [1, 3]. Коли різні розробники дотримуються одинакових домовленостей, їм простіше працювати з чужими файлами, знаходити помилки та вносити зміни до програми [3]. PEP 8 визначає рекомендації щодо зовнішнього вигляду коду, зокрема відступів, пробілів, назв і розташування окремих елементів [1]. Дотримання цих рекомендацій особливо важливе під час командної розробки [3]. Приклад наведено у додатку В, розділ В.1. Слайд презентації зображено на рисунку Б.1.
+     Правила оформлення Python потрібні для того, щоб програмний код мав зрозумілу та послідовну структуру [1, 3]. Коли різні розробники дотримуються однакових домовленостей, їм простіше працювати з чужими файлами, знаходити помилки та вносити зміни до програми [3]. PEP 8 визначає рекомендації щодо зовнішнього вигляду коду, зокрема відступів, пробілів, назв і розташування окремих елементів [1]. Дотримання цих рекомендацій особливо важливе під час командної розробки [3]. Приклад наведено у додатку В, розділ В.1. Слайд презентації зображено на рисунку Б.1.
 
      3.2 Структура модуля та розділення імпортів
      Згідно з PEP 8, імпорти обов'язково групуються у трьох окремих блоках: системні модулі Python, сторонні залежності та локальні компоненти [1]. Поділ імпортів на три групи полегшує роботу з залежностями, запобігає циклічним імпортам та дозволяє розробнику одразу оцінити зовнішні залежності модуля [1, 3]. Два порожні рядки відокремлюють функції та класи верхнього рівня [1]. Приклад наведено у додатку В, розділ В.4. Слайд зображено на рисунку Б.2.
@@ -58,7 +58,7 @@
      Інструмент pre-commit автоматично запускає форматування та лінтинг до створення комміту, що запобігає потраплянню некоректного коду у локальний репозиторій [6]. Серверний пайплайн (GitHub Actions) автоматизує перевірку тестів та типів після відправлення змін у спільну гілку, гарантуючи стабільність кодової бази [5, 6]. Приклад команд наведено у додатку В, розділ В.10. Слайд зображено на рисунку Б.9.
 
      3.10 Приклади коду до та після рефакторингу
-     У розділі В.2 додатка В наведено вихідний код розрахунку вартості доставки товару з незрозумілими назвами змінних w, d, c, відсутністю перевірки від'ємних даних та магічними числами 50, 10, 100, 15, 4. У розділі В.3 наведено відрефакторений код із перевіркою параметрів, винесенням констант BASE_DELIVERY_FEE, LONG_DISTANCE_THRESHOLD_KM та описовими назвами compute_delivery_price [4]. Слайд зображено на рисунку Б.10.
+     У розділі В.2 додатка В наведено вихідний код розрахунку вартості доставки товару з незрозумілими назвами змінних w, d, c, відсутністю перевірки від'ємних даних та магічними числами 50, 10, 100, 15, 4. У розділі В.3 наведено відрефакторений код із перевіркою параметрів, винесенням констант BASE_DELIVERY_FEE, LONG_DISTANCE_THRESHOLD_KM та описовими назвами compute_delivery_price [4]. Слайд зображено на рисунку Б.10. Відеозапис доповіді з хронологічним описом наведено у додатку А. Слайди презентації (рисунки Б.1–Б.12) розміщено у додатку Б.
 
 4 ВИСНОВКИ
      Під час виконання практичної роботи вивчено основні рекомендації стандарту PEP 8 та принципи Clean Code. Отримано практичні навички форматування коду за допомогою Black, виконання статичного аналізу інструментами Flake8 і mypy, а також написання модульних тестів у фреймворку pytest.
@@ -117,7 +117,7 @@
 ДОДАТОК В
 Програмний код
 В.1 ЕТАЛОННИЙ ПРИКЛАД ОФОРМЛЕННЯ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L7-L12
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L7-L12
  1  def calculate_shipping_cost(weight_kg: float, distance_km: float) -> float:
  2      """Обчислює вартість доставки товару на основі ваги та відстані."""
  3      if weight_kg <= 0 or distance_km <= 0:
@@ -126,7 +126,7 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  6      return base_rate + (weight_kg * 12.5) + (distance_km * 3.0)
 
 В.2 ПРИКЛАД ПРОГРАМНОГО КОДУ ДО РЕФАКТОРИНҐУ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L15-L27
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L15-L27
  1  def calc(w, d):
  2      c = 50  # base cost
  3      if w > 10:
@@ -140,7 +140,7 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  11     return c
 
 В.3 ПРИКЛАД ПРОГРАМНОГО КОДУ ПІСЛЯ РЕФАКТОРИНҐУ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L30-L55
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L30-L55
  1  BASE_DELIVERY_FEE: float = 50.0
  2  HEAVY_WEIGHT_THRESHOLD_KG: float = 10.0
  3  LONG_DISTANCE_THRESHOLD_KM: float = 100.0
@@ -158,14 +158,14 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  15     return BASE_DELIVERY_FEE + (weight_kg * weight_rate) + (distance_km * distance_rate)
 
 В.4 СТРУКТУРА ІМПОРТІВ ТА МОДУЛІВ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L58-L61
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L58-L61
  1  class UserSession:
  2      def __init__(self, user_id: int, token: str) -> None:
  3          self.user_id = user_id
  4          self.token = token
 
 В.5 ІМЕНУВАННЯ ТА КОНСТАНТИ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L64-L72
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L64-L72
  1  MAX_LOGIN_ATTEMPTS: int = 3
  2  
  3  class SecurityGuard:
@@ -177,7 +177,7 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  9          return self._failed_attempts >= MAX_LOGIN_ATTEMPTS
 
 В.6 КОМЕНТАР ПРО ПРИЧИНУ, А НЕ ПРО ДІЮ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L75-L87
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L75-L87
  1  class DatabaseConnector:
  2      def __init__(self) -> None:
  3          self.connected = False
@@ -192,9 +192,9 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  12         self.connected = True
 
 В.7 DOCSTRINGS (ДОКУМЕНТУВАННЯ МЕТОДУ ЗА GOOGLE STYLE)
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L90-L103
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L90-L103
  1  def evaluate_average_score(scores: List[float]) -> float:
- 2      """Обчислює середній балл студентської групи.
+ 2      """Обчислює середній бал студентської групи.
  3  
  4      Args:
  5          scores (List[float]): Список балів студентів.
@@ -210,7 +210,7 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  15     return sum(scores) / len(scores)
 
 В.8 НАЛАШТУВАННЯ ТУЛІНГУ (.pyproject.toml)
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L106-L111
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L106-L111
  1  # [tool.black]
  2  # line-length = 88
  3  # target-version = ['py310']
@@ -218,7 +218,7 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  5  # max-line-length = 88
 
 В.9 МОДУЛЬНЕ ТЕСТУВАННЯ З PYTEST (ARRANGE-ACT-ASSERT)
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L114-L123
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L114-L123
  1  def test_evaluate_average_score_valid_list():
  2      # Arrange
  3      test_scores = [90.0, 80.0, 100.0]
@@ -228,12 +228,12 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  7      assert result == 90.0
 
 В.10 АВТОМАТИЗАЦІЯ ПЕРЕВІРОК У КОМАНДНОМУ РЯДКУ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L126-L128
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L126-L128
  1  # black code_examples.py
  2  # flake8 --max-line-length=88 code_examples.py
 
 В.11 ШОВ ТА ЗАЛЕЖНОСТІ ДЛЯ ТЕСТУВАННЯ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L131-L140
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L131-L140
  1  class NotificationService:
  2      def is_service_available(self) -> bool:
  3          return True
@@ -244,11 +244,11 @@ GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina
  8      return False
 
 В.12 КОНФІГУРАЦІЯ LINTING/TYPING ПІД ЧАС ЗБІРКИ
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L143-L144
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L143-L144
  1  # mypy --strict code_examples.py
 
 В.13 ПАРАМЕТРИЗОВАНИЙ ТЕСТ В PYTEST
-GitHub репозиторій: https://github.com/krysleyy/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L147-L150
+GitHub репозиторій: https://github.com/NureRyndinaPolina/ark-pzpi-24-4-ryndina-polina/blob/main/Pract1/pzpi-24-4-ryndina-polina-pract1/code_examples.py#L147-L150
  1  # @pytest.mark.parametrize("scores, expected", [([10, 20], 15.0), ([100], 100.0)])
  2  # def test_average_parametrized(scores, expected):
  3  #     assert evaluate_average_score(scores) == expected
