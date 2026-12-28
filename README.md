@@ -6,7 +6,7 @@
 
 Правила оформлення програмного коду на мові Python
 
-Методи рефакторинґу: Add Parameter, Remove Parameter, Remove Control Flag
+Методи рефакторингу: Add Parameter, Remove Parameter, Remove Control Flag
 
 Програмна система передвиїзної перевірки та обліку обсслуговування водолазного спорядження 
 
